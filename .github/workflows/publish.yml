@@ -1,0 +1,42 @@
+name: Publish approved videos
+
+on:
+  schedule:
+    - cron: "30 0 * * 4"   # Thursday 00:30 UTC = 6:00 AM IST. GitHub may start it late; publishAt sets the real time.
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only show what would be uploaded"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Upload and schedule
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          DRIVE_APPROVED_ID: ${{ secrets.DRIVE_APPROVED_ID }}
+          DRIVE_PUBLISHED_ID: ${{ secrets.DRIVE_PUBLISHED_ID }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
+            python publish.py --dry-run
+          else
+            python publish.py
+          fi
