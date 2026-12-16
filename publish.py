@@ -7,6 +7,8 @@ then moves the week folder to "published".
 Runs in GitHub Actions. Reads these environment variables (GitHub secrets):
   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN
   DRIVE_APPROVED_ID, DRIVE_PUBLISHED_ID
+  YOUTUBE_REFRESH_TOKEN (optional): when the channel is on a different Google
+  account than the Drive folders. Made by: get_github_token.py --youtube
 
 Token scopes: youtube.upload and drive.file only. drive.file means this job only
 sees files and folders that the laptop build created (same OAuth client).
@@ -50,14 +52,14 @@ def env(name):
     return value
 
 
-def credentials():
+def credentials(refresh_token, scopes):
     creds = Credentials(
         token=None,
-        refresh_token=env("GOOGLE_REFRESH_TOKEN"),
+        refresh_token=refresh_token,
         token_uri="https://oauth2.googleapis.com/token",
         client_id=env("GOOGLE_CLIENT_ID"),
         client_secret=env("GOOGLE_CLIENT_SECRET"),
-        scopes=SCOPES,
+        scopes=scopes,
     )
     creds.refresh(Request())  # fails here if the token was revoked or expired
     return creds
@@ -222,9 +224,12 @@ def main():
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
 
-    creds = credentials()
-    drive = build("drive", "v3", credentials=creds)
-    youtube = build("youtube", "v3", credentials=creds)
+    # Drive: the account the laptop build uses. YouTube: the channel's account when it is
+    # a different Google account (YOUTUBE_REFRESH_TOKEN); otherwise the same token.
+    drive_token = env("GOOGLE_REFRESH_TOKEN")
+    yt_token = os.environ.get("YOUTUBE_REFRESH_TOKEN") or drive_token
+    drive = build("drive", "v3", credentials=credentials(drive_token, SCOPES[1:]))
+    youtube = build("youtube", "v3", credentials=credentials(yt_token, SCOPES[:1]))
     approved, published = env("DRIVE_APPROVED_ID"), env("DRIVE_PUBLISHED_ID")
 
     weeks = sorted((f for f in children(drive, approved) if f["mimeType"] == FOLDER), key=lambda f: f["name"])
