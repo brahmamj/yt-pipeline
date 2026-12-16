@@ -32,6 +32,7 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           DRIVE_APPROVED_ID: ${{ secrets.DRIVE_APPROVED_ID }}
           DRIVE_PUBLISHED_ID: ${{ secrets.DRIVE_PUBLISHED_ID }}
         run: |
